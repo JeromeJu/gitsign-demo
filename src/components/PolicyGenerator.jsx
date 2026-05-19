@@ -11,6 +11,8 @@ import {
 export default function PolicyGenerator({ activeEnv }) {
   const [policyName, setPolicyName] = useState('managed-sigstore-policy')
   const [allowedId, setAllowedId] = useState('*@yourcompany.com')
+  const [imagePattern, setImagePattern] = useState('your-registry.com/production/*')
+  const [enforceAction, setEnforceAction] = useState(true) // true = Enforce, false = Audit/Warn
   const [policyType, setPolicyType] = useState('cosign') // 'cosign' | 'kyverno'
   const [copied, setCopied] = useState(false)
 
@@ -27,7 +29,7 @@ metadata:
   name: ${policyName}
 spec:
   images:
-    - glob: "your-registry.com/production/*"
+    - glob: "${imagePattern}"
   authorities:
     - name: managed-sigstore-authority
       keyless:
@@ -45,7 +47,7 @@ metadata:
   annotations:
     policies.kyverno.io/title: Verify Sigstore Signatures Keylessly
 spec:
-  validationFailureAction: Enforce
+  validationFailureAction: ${enforceAction ? 'Enforce' : 'Audit'}
   background: false
   rules:
     - name: verify-signatures
@@ -55,7 +57,7 @@ spec:
               kinds:
                 - Pod
       verifyImages:
-        - imageCriterion: "your-registry.com/production/*"
+        - imageCriterion: "${imagePattern}"
           attestations: []
           type: Cosign
           rekor:
@@ -93,6 +95,40 @@ spec:
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>Target Container Image Pattern</label>
+              <input 
+                type="text"
+                value={imagePattern}
+                onChange={(e) => setImagePattern(e.target.value)}
+                style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-glass)', color: 'white', padding: '0.6rem', borderRadius: '6px', fontFamily: 'var(--font-mono)' }}
+                placeholder="your-registry.com/production/*"
+              />
+              <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.25rem' }}>
+                <button 
+                  type="button"
+                  onClick={() => setImagePattern('gcr.io/my-project/*')}
+                  style={{ fontSize: '0.7rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-glass)', color: 'var(--secondary-hover)', padding: '0.15rem 0.4rem', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  GCR
+                </button>
+                <button 
+                  type="button"
+                  onClick={() => setImagePattern('ghcr.io/my-org/*')}
+                  style={{ fontSize: '0.7rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-glass)', color: 'var(--secondary-hover)', padding: '0.15rem 0.4rem', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  GHCR
+                </button>
+                <button 
+                  type="button"
+                  onClick={() => setImagePattern('docker.io/library/*')}
+                  style={{ fontSize: '0.7rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-glass)', color: 'var(--secondary-hover)', padding: '0.15rem 0.4rem', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  DockerHub
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
               <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>Allowed Signer Subject (Wildcard Supported)</label>
               <input 
                 type="text"
@@ -105,19 +141,43 @@ spec:
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>Admission Action Level</label>
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.25rem' }}>
+                <button 
+                  type="button"
+                  className={`btn ${enforceAction ? 'btn-success' : 'btn-secondary'}`}
+                  onClick={() => setEnforceAction(true)}
+                  style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem' }}
+                >
+                  Enforce (Block Deployments)
+                </button>
+                <button 
+                  type="button"
+                  className={`btn ${!enforceAction ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => setEnforceAction(false)}
+                  style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem' }}
+                >
+                  Audit (Warning Only)
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
               <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>Kubernetes Policy Engine</label>
               <div style={{ display: 'flex', gap: '1rem', marginTop: '0.25rem' }}>
                 <button 
+                  type="button"
                   className={`btn ${policyType === 'cosign' ? 'btn-primary' : 'btn-secondary'}`}
                   onClick={() => setPolicyType('cosign')}
-                  style={{ flex: 1, padding: '0.5rem' }}
+                  style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem' }}
                 >
                   Cosign Policy Controller
                 </button>
                 <button 
+                  type="button"
                   className={`btn ${policyType === 'kyverno' ? 'btn-primary' : 'btn-secondary'}`}
                   onClick={() => setPolicyType('kyverno')}
-                  style={{ flex: 1, padding: '0.5rem' }}
+                  style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem' }}
                 >
                   Kyverno Engine
                 </button>
